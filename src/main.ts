@@ -1,60 +1,166 @@
-import './style.css'
-import heroImg from './assets/hero.png'
-import typescriptLogo from './assets/typescript.svg'
-import viteLogo from './assets/vite.svg'
-import { setupCounter } from './counter.ts'
+import "./style.css";
+import { questions, type ChoiceQuestion } from "./questions";
+import { supabase } from "./supabase";
 
-document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
-<section id="center">
-  <div class="hero">
-    <img src="${heroImg}" class="base" width="170" height="179">
-    <img src="${typescriptLogo}" class="framework" alt="TypeScript logo"/>
-    <img src="${viteLogo}" class="vite" alt="Vite logo" />
-  </div>
-  <div>
-    <h1>Get started</h1>
-    <p>Edit <code>src/main.ts</code> and save to test <code>HMR</code></p>
-  </div>
-  <button id="counter" type="button" class="counter"></button>
-</section>
+type Answer = string | string[];
 
-<div class="ticks"></div>
+const DONE_KEY = "umfrage-abgeschlossen";
+const app = document.querySelector<HTMLElement>("#app")!;
+const answers: Record<string, Answer> = {};
+let current = 0;
 
-<section id="next-steps">
-  <div id="docs">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#documentation-icon"></use></svg>
-    <h2>Documentation</h2>
-    <p>Your questions, answered</p>
-    <ul>
-      <li>
-        <a href="https://vite.dev/" target="_blank">
-          <img class="logo" src="${viteLogo}" alt="" />
-          Explore Vite
-        </a>
-      </li>
-      <li>
-        <a href="https://www.typescriptlang.org" target="_blank">
-          <img class="button-icon" src="${typescriptLogo}" alt="">
-          Learn more
-        </a>
-      </li>
-    </ul>
-  </div>
-  <div id="social">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#social-icon"></use></svg>
-    <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
-    <ul>
-      <li><a href="https://github.com/vitejs/vite" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#github-icon"></use></svg>GitHub</a></li>
-      <li><a href="https://chat.vite.dev/" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#discord-icon"></use></svg>Discord</a></li>
-      <li><a href="https://x.com/vite_js" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#x-icon"></use></svg>X.com</a></li>
-      <li><a href="https://bsky.app/profile/vite.dev" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#bluesky-icon"></use></svg>Bluesky</a></li>
-    </ul>
-  </div>
-</section>
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className = "",
+  text = "",
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
 
-<div class="ticks"></div>
-<section id="spacer"></section>
-`
+function renderMessage(title: string, text: string) {
+  const card = el("section", "card");
+  card.append(el("h1", "", title), el("p", "", text));
+  app.replaceChildren(card);
+}
 
-setupCounter(document.querySelector<HTMLButtonElement>('#counter')!)
+function renderChoices(q: ChoiceQuestion): HTMLElement {
+  const list = el("div", "options");
+  const selected = answers[q.id];
+
+  for (const opt of q.options) {
+    const label = el("label", "option");
+    const input = el("input");
+    input.type = q.type === "single" ? "radio" : "checkbox";
+    input.name = q.id;
+    input.value = opt;
+    input.checked = Array.isArray(selected) ? selected.includes(opt) : selected === opt;
+
+    input.addEventListener("change", () => {
+      if (q.type === "single") {
+        answers[q.id] = opt;
+        return;
+      }
+      const checked = [...list.querySelectorAll<HTMLInputElement>("input:checked")].map(
+        (i) => i.value,
+      );
+      if (checked.length) answers[q.id] = checked;
+      else delete answers[q.id];
+    });
+
+    label.append(input, el("span", "", opt));
+    list.append(label);
+  }
+  return list;
+}
+
+function render() {
+  const q = questions[current];
+  const isLast = current === questions.length - 1;
+  const card = el("section", "card");
+
+  const bar = el("div", "progress");
+  const fill = el("div", "progress-fill");
+  fill.style.width = `${((current + 1) / questions.length) * 100}%`;
+  bar.append(fill);
+
+  const hint =
+    q.type === "multi"
+      ? "Mehrfachauswahl möglich · freiwillig"
+      : q.type === "single"
+        ? "Eine Antwort · freiwillig"
+        : "Freitext · freiwillig";
+
+  card.append(
+    bar,
+    el("p", "step", `Frage ${current + 1} von ${questions.length}`),
+    el("h1", "", q.text),
+    el("p", "hint", hint),
+  );
+
+  if (q.type === "text") {
+    const ta = el("textarea");
+    ta.rows = 6;
+    ta.maxLength = 1000;
+    ta.placeholder = q.placeholder ?? "";
+    const value = answers[q.id];
+    if (typeof value === "string") ta.value = value;
+    ta.addEventListener("input", () => {
+      const t = ta.value.trim();
+      if (t) answers[q.id] = t;
+      else delete answers[q.id];
+    });
+    card.append(ta);
+  } else {
+    card.append(renderChoices(q));
+    if (q.type === "single" && answers[q.id] !== undefined) {
+      const reset = el("button", "link", "Auswahl zurücksetzen");
+      reset.type = "button";
+      reset.onclick = () => {
+        delete answers[q.id];
+        render();
+      };
+      card.append(reset);
+    }
+  }
+
+  const nav = el("div", "nav");
+  const back = el("button", "btn secondary", "Zurück");
+  back.type = "button";
+  back.disabled = current === 0;
+  back.onclick = () => {
+    current--;
+    render();
+  };
+
+  const next = el("button", "btn", isLast ? "Absenden" : "Weiter");
+  next.type = "button";
+  next.onclick = isLast
+    ? () => submit(next)
+    : () => {
+        current++;
+        render();
+      };
+
+  nav.append(back, next);
+  card.append(nav);
+  app.replaceChildren(card);
+}
+
+async function submit(btn: HTMLButtonElement) {
+  btn.disabled = true;
+  btn.textContent = "Wird gesendet …";
+
+  // Komplett leere Abgaben werden nicht gespeichert.
+  if (Object.keys(answers).length > 0) {
+    const { error } = await supabase.from("responses").insert({ answers });
+    if (error) {
+      btn.disabled = false;
+      btn.textContent = "Absenden";
+      alert("Senden fehlgeschlagen. Bitte versuche es erneut.");
+      return;
+    }
+  }
+
+  try {
+    localStorage.setItem(DONE_KEY, "1");
+  } catch {
+    /* ignorieren */
+  }
+  renderMessage("Vielen Dank!", "Deine Antworten wurden anonym gespeichert.");
+}
+
+let alreadyDone = false;
+try {
+  alreadyDone = localStorage.getItem(DONE_KEY) === "1";
+} catch {
+  /* ignorieren */
+}
+
+if (alreadyDone) {
+  renderMessage("Schon erledigt", "Mit diesem Browser wurde die Umfrage bereits abgeschickt.");
+} else {
+  render();
+}
