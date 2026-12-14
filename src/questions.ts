@@ -48,13 +48,14 @@ export const questions: Question[] = [
     id: "q5",
     type: "single",
     text: "Hast du schonmal sexualisierte Gewalt ausgeübt?",
-    description: "sexualisierte Gewalt: Verhalten, das du selbst als sexualisierte Gewalt empfindest oder das dir als sexuellisierte Gewalt rückgemeldet wurde.",
+    description: "sexualisierte Gewalt: Verhalten, das du selbst als sexualisierte Gewalt empfindest oder das dir als sexualisierte Gewalt rückgemeldet wurde.",
     options: ["ja", "nein"],
   },
   {
     id: "q6",
     type: "single",
     text: "Wie oft von 10 Mal Sex, kommst du?",
+    description: "Beim Sex geht es nicht nur um den Orgasmus, die Frage zielt darauf ab, strukturelle Dynamiken aufzudecken.",
     options: ["0 Mal", "1 - 2 Mal", "3 - 4 Mal", "5 - 6 Mal", "7 - 8 Mal", "9 - 10 Mal"],
   },
   {
@@ -67,8 +68,8 @@ export const questions: Question[] = [
   {
     id: "q8",
     type: "multi",
-    text: "Was magst du an deinem Partner/deiner Partnertin?",
-    description: "Wähle die fünf Optionen aus, die dir am wichtigsten sind. Du kannst weniger als fünf Optionen auswählen.",
+    text: "Was magst du an deinem Partner/deiner Partnerin?",
+    description: "Wähle die fünf Optionen aus, die dir am wichtigsten sind.",
     options: [
       "beruflicher Erfolg", 
       "Verständnis", 
@@ -97,7 +98,7 @@ export const questions: Question[] = [
     id: "q9",
     type: "multi",
     text: "Was ist deine Sprache der Liebe?",
-    description: "Die Frage bezieht sich auf das Empfangen von Liebe. Wähle höchstens zwei Optionen aus.",
+    description: "Die Sprachen der Liebe bezeichnen, wie Liebe in einer Beziehung ausgedrückt wird. Die Frage bezieht sich auf das Empfangen von Liebe. Wähle höchstens zwei Optionen aus.",
     options: [
       "Words of Affirmation", 
       "Receiving Gifts", 
