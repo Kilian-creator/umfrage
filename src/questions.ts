@@ -69,7 +69,7 @@ export const questions: Question[] = [
     id: "q8",
     type: "multi",
     text: "Was magst du an deinem Partner/deiner Partnerin?",
-    description: "Wähle die fünf Optionen aus, die dir am wichtigsten sind.",
+    description: "Wähle die fünf Optionen aus, die dir am wichtigsten sind. Wenn du keine Partnerin oder Partner hast, dann wähle die fünf Optionen aus, die dir bei einer potentiellen Partnerin oder einem potentiellen Partner am wichtigsten sind.",
     options: [
       "beruflicher Erfolg", 
       "Verständnis", 
