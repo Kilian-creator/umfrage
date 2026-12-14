@@ -106,3 +106,8 @@ textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
   text-decoration: underline;
   cursor: pointer;
 }
+
+.description {
+  margin: 4px 0 8px;
+  color: var(--muted);
+}

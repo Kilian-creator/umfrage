@@ -77,6 +77,7 @@ function render() {
     bar,
     el("p", "step", `Frage ${current + 1} von ${questions.length}`),
     el("h1", "", q.text),
+    ...(q.description ? [el("p", "description", q.description)] : []),
     el("p", "hint", hint),
   );
 
